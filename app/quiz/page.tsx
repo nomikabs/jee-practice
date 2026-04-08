@@ -1,72 +1,123 @@
 "use client";
-
 import { useState } from "react";
-import { questionBank } from "@/data/questions";
-import SubjectCard from "@/components/SubjectCard";
-import QuestionCard from "@/components/QuestionCard";
-import ProgressBar from "@/components/ProgressBar";
+import { questions } from "@/data/questions";
 
 export default function QuizPage() {
   const [subject, setSubject] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
 
-  if (!subject) {
-    return (
-      <main className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-black to-purple-900 text-white">
+  const filtered = questions.filter(q => q.subject === subject);
 
-        <h1 className="text-3xl font-bold mb-8">Choose Subject</h1>
+  // HANDLE ANSWER
+  const handleAnswer = (i: number) => {
+    if (selected !== null) return;
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {Object.keys(questionBank).map((subj) => (
-            <SubjectCard key={subj} subject={subj} onClick={() => setSubject(subj)} />
-          ))}
-        </div>
+    setSelected(i);
 
-      </main>
-    );
-  }
-
-  const questions = questionBank[subject];
-  const current = questions[index];
-
-  const handleNext = (isCorrect: boolean) => {
-    if (isCorrect) setScore((s) => s + 1);
-
-    if (index + 1 < questions.length) {
-      setIndex(index + 1);
-    } else {
-      alert(`Score: ${score + (isCorrect ? 1 : 0)} / ${questions.length}`);
-      setSubject(null);
-      setIndex(0);
-      setScore(0);
+    if (filtered[index].answer === i) {
+      setScore(score + 1);
     }
   };
 
-  return (
-    <main className="min-h-screen flex flex-col items-center justify-center bg-gray-100 px-4">
+  // SUBJECT PAGE
+  if (!subject) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100">
+        <h1 className="text-2xl mb-6 font-bold">Select Subject</h1>
 
-      <div className="w-full max-w-xl">
-
-        <h1 className="text-xl font-bold mb-2 text-center">
-          {subject} Quiz
-        </h1>
-
-        <p className="text-center text-gray-500 mb-4">
-          Score: {score}
-        </p>
-
-        <ProgressBar current={index + 1} total={questions.length} />
-
-        <QuestionCard
-          question={current.question}
-          options={current.options}
-          answer={current.answer}
-          onNext={handleNext}
-        />
-
+        <div className="flex gap-4">
+          {["Maths", "Physics", "Chemistry"].map(s => (
+            <button
+              key={s}
+              onClick={() => setSubject(s)}
+              className="bg-blue-500 text-white px-6 py-3 rounded hover:bg-blue-600"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
       </div>
+    );
+  }
 
-    </main>
+  // RESULT PAGE
+  if (index >= 15) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center">
+        <h2 className="text-2xl">Score: {score}/15</h2>
+
+        <button
+          onClick={() => {
+            setSubject(null);
+            setIndex(0);
+            setScore(0);
+            setSelected(null);
+          }}
+          className="mt-4 bg-blue-500 text-white px-4 py-2 rounded"
+        >
+          Switch Subject
+        </button>
+      </div>
+    );
+  }
+
+  const q = filtered[index];
+
+  // QUESTION PAGE
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-white">
+      <div className="w-[500px] border p-6 rounded shadow">
+        <h2 className="mb-4 font-semibold">
+          Q{index + 1}. {q.question}
+        </h2>
+
+        <div className="space-y-3">
+          {q.options.map((opt, i) => {
+            let color = "bg-gray-200";
+
+            if (selected !== null) {
+              if (i === q.answer) color = "bg-green-400 text-white";
+              else if (i === selected) color = "bg-red-400 text-white";
+            }
+
+            return (
+              <button
+                key={i}
+                onClick={() => handleAnswer(i)}
+                disabled={selected !== null}
+                className={`w-full text-left px-4 py-2 rounded ${color}`}
+              >
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex justify-between mt-4">
+          <button
+            onClick={() => {
+              setIndex(index - 1);
+              setSelected(null);
+            }}
+            disabled={index === 0}
+            className="bg-gray-300 px-3 py-1 rounded"
+          >
+            Prev
+          </button>
+
+          <button
+            onClick={() => {
+              setIndex(index + 1);
+              setSelected(null);
+            }}
+            className="bg-blue-500 text-white px-3 py-1 rounded"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
